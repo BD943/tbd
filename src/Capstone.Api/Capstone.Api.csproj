@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- No <TargetFramework> here: like Capstone.Ui, it takes the one every other project uses. -->
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Where "dotnet user-secrets" keeps the API key on your machine, outside the repository. -->
+    <UserSecretsId>capstone-api-music-library</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Capstone.Core\Capstone.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -18,15 +18,41 @@ public sealed class TrackMapper : IItemMapper
         if (item is not Track track)
             throw new ArgumentException("Only Track items can be serialised.", nameof(item));
  
+        return JsonSerializer.Serialize(ToDto(track), Options);
+    }
+ 
+    public IItem? FromJson(string json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return null;
+ 
+        try
+        {
+            var dto = JsonSerializer.Deserialize<TrackDto>(json, Options);
+ 
+            return dto is null ? null : FromDto(dto);
+        }
+        catch (Exception e) when (e is JsonException or ArgumentException or OverflowException)
+        {
+            // Bad text, or values the model rejects (rating 9, negative plays, ...): never throw.
+            return null;
+        }
+    }
+
+    //The flat shape of a track: what the JSON file and the database row both hold.
+    internal static TrackDto ToDto(Track track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+
         string kind = track switch
         {
             PodcastEpisode => "podcast",
             Song => "song",
-            _ => throw new ArgumentException($"Unknown kind of track: {track.GetType().Name}.", nameof(item))
+            _ => throw new ArgumentException($"Unknown kind of track: {track.GetType().Name}.", nameof(track))
         };
         int? episodeNumber = track is PodcastEpisode episode ? episode.EpisodeNumber : null;
- 
-        var dto = new TrackDto(
+
+        return new TrackDto(
             track.Id,
             track.Title,
             track.Credit.Artist,
@@ -41,39 +67,37 @@ public sealed class TrackMapper : IItemMapper
             track.Rating,
             kind,
             episodeNumber);
- 
-        return JsonSerializer.Serialize(dto, Options);
     }
- 
-    public IItem? FromJson(string json)
+
+    /// <summary>
+    /// The one place that decides what a valid track is. Null for anything that isn't one:
+    /// a missing field, an unknown kind, or a value the model refuses.
+    /// </summary>
+    internal static Track? FromDto(TrackDto dto)
     {
-        if (string.IsNullOrWhiteSpace(json))
+        ArgumentNullException.ThrowIfNull(dto);
+
+        if (string.IsNullOrWhiteSpace(dto.Id)
+            || string.IsNullOrWhiteSpace(dto.Title)
+            || string.IsNullOrWhiteSpace(dto.Artist)
+            || dto.Genre is null
+            || dto.DurationSeconds is null
+            || dto.Year is null
+            || string.IsNullOrWhiteSpace(dto.AlbumTitle)
+            || string.IsNullOrWhiteSpace(dto.AlbumArtist)
+            || dto.AlbumYear is null)
+        {
             return null;
- 
+        }
+
         try
         {
-            var dto = JsonSerializer.Deserialize<TrackDto>(json, Options);
- 
-            if (dto is null
-                || string.IsNullOrWhiteSpace(dto.Id)
-                || string.IsNullOrWhiteSpace(dto.Title)
-                || string.IsNullOrWhiteSpace(dto.Artist)
-                || dto.Genre is null
-                || dto.DurationSeconds is null
-                || dto.Year is null
-                || string.IsNullOrWhiteSpace(dto.AlbumTitle)
-                || string.IsNullOrWhiteSpace(dto.AlbumArtist)
-                || dto.AlbumYear is null)
-            {
-                return null;
-            }
- 
             var album = new Album(dto.AlbumTitle, dto.AlbumArtist, dto.AlbumYear.Value);
             var credit = new Credit(dto.Artist, dto.FeaturedArtist);
             var duration = TimeSpan.FromSeconds(dto.DurationSeconds.Value);
- 
+
             // A missing kind is read as a song, so JSON written before kinds existed still loads.
-            Track? track = dto.Kind switch
+            return dto.Kind switch
             {
                 null or "song" =>
                     new Song(dto.Id, dto.Title, credit, dto.Genre.Value, duration, dto.Year.Value, album, dto.PlayCount, dto.Rating),
@@ -81,13 +105,10 @@ public sealed class TrackMapper : IItemMapper
                     new PodcastEpisode(dto.Id, dto.Title, credit, dto.Genre.Value, duration, dto.Year.Value, album, number, dto.PlayCount, dto.Rating),
                 _ => null   // unknown kind, or a podcast without an episode number
             };
- 
-            return track;
         }
-        catch (Exception e) when (e is JsonException or ArgumentException or OverflowException)
+        catch (Exception e) when (e is ArgumentException or OverflowException)
         {
-            // Bad text, or values the model rejects (rating 9, negative plays, ...): never throw.
-            return null;
+            return null;   // values the model rejects (rating 9, negative plays, ...)
         }
     }
 }

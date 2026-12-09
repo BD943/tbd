@@ -1,6 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Your capstone's domain: types, logic, storage. Everything the tests check lives here. -->
   <ItemGroup>
     <ProjectReference Include="..\..\contracts\SharpQuest.Contracts\SharpQuest.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Lab 11: EF Core over SQLite. No versions here: Directory.Packages.props pins them. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
 </Project>
+
