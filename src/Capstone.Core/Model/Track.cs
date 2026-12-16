@@ -1,8 +1,8 @@
 namespace Capstone.Core.Model;
 
-/// <summary>
-/// The abstract base of every kind of audio in the library.
-/// </summary>
+
+// The abstract base of every kind of audio in the library.
+
 public abstract class Track : ITrack
 {
     private int? rating;
@@ -39,19 +39,20 @@ public abstract class Track : ITrack
         album.AddTrack(this);
     }
  
-    public string Id { get; }
-    public string Title { get; }
-    public Credit Credit { get; }
-    public Genre Genre { get; }
-    public TimeSpan Duration { get; }
-    public int Year { get; }
-    public Album Album { get; }
-    public int PlayCount { get; private set; }
+    [Show("Id", Order = 0)] public string Id { get; }
+    [Show("Title", Order = 1)] public string Title { get; }
+    [Show("Artist", Order = 2)] public Credit Credit { get; }
+    [Show("Genre", Order = 3)] public Genre Genre { get; }
+    [Show("Length", Order = 4)] public TimeSpan Duration { get; } //remove during lab
+    [Show("Year", Order = 5)] public int Year { get; }
+    [Show("Album", Order = 6)] public Album Album { get; }
+    [Show("Plays", Order = 7)] public int PlayCount { get; private set; }
  
      
     public string DisplayName => $"{Title} — {Credit}";
  
-    /// <summary>1–5 stars. null means "not rated yet", which is not the same as 0.</summary>
+    //1–5 stars. null means "not rated yet", which is not the same as 0.
+    [Show("Rating", Order = 8)]
     public int? Rating
     {
         get => rating;
@@ -65,10 +66,10 @@ public abstract class Track : ITrack
  
     public void RegisterPlay() => PlayCount++;
  
-    /// <summary>Every kind must describe itself. There is no default.</summary>
+    //Every kind must describe itself. There is no default.
     public abstract string Describe();
  
-    /// <summary>The length as minutes:seconds. Minutes keep counting past 59, so 75 minutes is "75:00".</summary>
+    //The length as minutes:seconds. Minutes keep counting past 59, so 75 minutes is "75:00".
     protected string LengthText => $"{(int)Duration.TotalMinutes}:{Duration.Seconds:D2}";
  
     public override string ToString() =>

@@ -1,6 +1,6 @@
 namespace Capstone.Core.Model;
  
-/// <summary>One episode of a podcast. The "album" is the show it belongs to.</summary>
+//One episode of a podcast. The "album" is the show it belongs to.
 public sealed class PodcastEpisode : Track
 {
     public PodcastEpisode(
@@ -19,7 +19,7 @@ public sealed class PodcastEpisode : Track
         EpisodeNumber = episodeNumber;
     }
  
-    public int EpisodeNumber { get; }
+    [Show("Episode", Order = 9)] public int EpisodeNumber { get; }
  
     private string LengthLabel => Duration.TotalMinutes switch
     {

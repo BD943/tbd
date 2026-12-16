@@ -87,12 +87,25 @@ public sealed class CatalogueViewModel : ICatalogueViewModel, IDisposable
         }
     }
 
-    public string Details => selected switch
+    /// <summary>
+    /// What the details panel lists: one "Label: value" line for every property of the selected item that
+    /// carries [Show]. Which properties appear is decided by the attributes, not by this class.
+    /// </summary>
+    public string Details
     {
-        null => "Nothing selected.",
-        ITrack track => $"{track.Describe()} · {Plays(track.PlayCount)} · {Rated(track.Rating)} · Id {track.Id}",
-        var item => $"{item.DisplayName} · Id {item.Id}"
-    };
+        get
+        {
+            if (selected is null)
+                return "Nothing selected.";
+
+            var rows = ItemDescriber.Describe(selected);
+            if (rows.Count == 0)
+                return $"{selected.DisplayName} · Id {selected.Id}";   // nothing labelled: say what we can
+
+            return string.Join(Environment.NewLine,
+                rows.Select(row => $"{row.Label}: {(row.Value.Length == 0 ? "—" : row.Value)}"));
+        }
+    }
 
     //How many rows are showing.
     public int Count => items.Count;
@@ -263,9 +276,6 @@ public sealed class CatalogueViewModel : ICatalogueViewModel, IDisposable
     private void Raise(string property) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));
 
-    private static string Plays(int count) => $"{count} play{(count == 1 ? "" : "s")}";
-
-    private static string Rated(int? rating) => rating is { } stars ? $"rated {stars}/5" : "not rated yet";
 
     //Stops listening to the library. Call it when the window closes.
     public void Dispose()
